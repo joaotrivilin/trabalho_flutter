@@ -287,19 +287,21 @@ class Keyboard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const r1 = "QWERTYUIOP";
-    const r2 = "ASDFGHJKL";
-    const r3 = "ZXCVBNM";
+    const List<String> keyboardRows = [
+  "QWERTYUIOP",
+  "ASDFGHJKL",
+  "ZXCVBNM"
+];
 
     return Column(
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: r1.split('').map(buildKey).toList(),
+          children: keyboardRows[0].split('').map(buildKey).toList(),
         ),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: r2.split('').map(buildKey).toList(),
+          children: keyboardRows[1].split('').map(buildKey).toList(),
         ),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -308,7 +310,7 @@ class Keyboard extends StatelessWidget {
               onPressed: onEnter,
               child: const Text("ENTER"),
             ),
-            ...r3.split('').map(buildKey),
+            ...keyboardRows[2].split('').map(buildKey),
             ElevatedButton(
               onPressed: onDelete,
               child: const Text("⌫"),
