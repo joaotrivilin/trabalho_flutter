@@ -10,15 +10,12 @@ class MainApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return const MaterialApp(
+      debugShowCheckedModeBanner: false,
       home: Scaffold(
-        body: GamePage(),
+        backgroundColor: Colors.white,
+        body: SafeArea(child: GamePage()),
       ),
     );
   }
 }
-
-
-
-
-

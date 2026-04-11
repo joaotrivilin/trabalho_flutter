@@ -1,322 +1,321 @@
 import 'dart:collection';
 import 'dart:math';
-import 'package:flutter/material.dart'; 
+import 'package:flutter/material.dart';
 
-const List<String> allLegalGuesses = [...legalWords, ...legalGuesses];
-const defaultNumGuesses = 5;
-
-enum HitType { none, hit, partial, miss, removed }
+enum HitType { none, hit, partial, miss }
 
 typedef Letter = ({String char, HitType type});
 
-const legalWords = <String>["aback", "abase", "abate", "abbey", "abbot"];
-
-/// Legal guesses minus legal wordles
-const legalGuesses = <String>[
-  "aback",
-  "abase",
-  "abate",
-  "abbey",
-  "abbot",
-  "abhor",
-  "abide",
-  "abled",
-  "abode",
-  "abort",
-];
-
-/// This class holds game state for a single round of Bulls and Cows,
-/// and exposes methods that a UI would need to manage the game state.
-///
-/// On it's own, this class won't manage a game. For example, it won't
-/// call [startGame] on it's own. It assumes that a client will use it's
-/// methods to progress through a game.
 class Game {
-  Game({this.numAllowedGuesses = defaultNumGuesses, this.seed}) {
-    _wordToGuess = seed == null ? Word.random() : Word.fromSeed(seed!);
-    _guesses = List<Word>.filled(numAllowedGuesses, Word.empty());
+  Game() {
+    resetGame();
   }
 
-  late final int numAllowedGuesses;
   late List<Word> _guesses;
   late Word _wordToGuess;
-  int? seed;
 
-  Word get hiddenWord => _wordToGuess;
+  UnmodifiableListView<Word> get guesses =>
+      UnmodifiableListView(_guesses);
 
-  UnmodifiableListView<Word> get guesses => UnmodifiableListView(_guesses);
+  int get activeIndex =>
+      _guesses.indexWhere((w) => w.isEmpty);
 
-  Word get previousGuess {
-    final index = _guesses.lastIndexWhere((word) => word.isNotEmpty);
-    return index == -1 ? Word.empty() : _guesses[index];
-  }
-
-  int get activeIndex {
-    return _guesses.indexWhere((word) => word.isEmpty);
-  }
-
-  int get guessesRemaining {
-    if (activeIndex == -1) return 0;
-    return numAllowedGuesses - activeIndex;
-  }
-
-  void resetGame() {
-    _wordToGuess = seed == null ? Word.random() : Word.fromSeed(seed!);
-    _guesses = List.filled(numAllowedGuesses, Word.empty());
-  }
-
-  // Most common entry-point for handling guess logic.
-  // For finer control over logic, use other methods such as [isGuessLegal]
-  // and [matchGuess]
-  Word guess(String guess) {
-    final result = matchGuessOnly(guess);
-    addGuessToList(result);
-    return result;
-  }
+  int get guessesRemaining =>
+      activeIndex == -1 ? 0 : 5 - activeIndex;
 
   bool get didWin {
-    if (_guesses.first.isEmpty) return false;
-
-    for (var letter in previousGuess) {
-      if (letter.type != HitType.hit) return false;
-    }
-
-    return true;
+    final used = _guesses.where((w) => w.isNotEmpty).toList();
+    if (used.isEmpty) return false;
+    return used.last.every((l) => l.type == HitType.hit);
   }
 
   bool get didLose => guessesRemaining == 0 && !didWin;
 
-  // UIs can call this method before calling [guess] if they want
-  // to show users messages based incorrect words
-  bool isLegalGuess(String guess) {
-    return Word.fromString(guess).isLegalGuess;
+  void resetGame() {
+    _wordToGuess = Word.random();
+    _guesses = List.generate(5, (_) => Word.empty());
   }
 
-  // Doesn't move the game forward, only executes match logic.
-  Word matchGuessOnly(String guess) {
-    // The hidden word will be used by subsequent guesses.
-    var hiddenCopy = Word.fromString(_wordToGuess.toString());
-    return Word.fromString(guess).evaluateGuess(hiddenCopy);
-  }
+  Word guess(String input) {
+    final result =
+        Word.fromString(input).evaluate(_wordToGuess);
 
-  void addGuessToList(Word guess) {
-    final i = _guesses.indexWhere((word) => word.isEmpty);
-    _guesses[i] = guess;
+    final i = activeIndex;
+    if (i != -1) _guesses[i] = result;
+
+    return result;
   }
 }
 
 class Word with IterableMixin<Letter> {
   Word(this._letters);
 
-  factory Word.empty() {
-    return Word(List.filled(5, (char: '', type: HitType.none)));
-  }
+  factory Word.empty() =>
+      Word(List.generate(5, (_) => (char: "", type: HitType.none)));
 
-  factory Word.fromString(String guess) {
-    var list = guess.toLowerCase().split('');
-    var letters = list
-        .map((String char) => (char: char, type: HitType.none))
-        .toList();
-    return Word(letters);
-  }
+  factory Word.fromString(String input) => Word(
+        input
+            .toLowerCase()
+            .split('')
+            .map((c) => (char: c, type: HitType.none))
+            .toList(),
+      );
 
   factory Word.random() {
-    var rand = Random();
-    var nextWord = legalWords[rand.nextInt(legalWords.length)];
-    return Word.fromString(nextWord);
-  }
+    const sample = [
+      "casa",
+      "terra",
+      "amigo",
+      "piano",
+      "tempo",
+      "livro",
+      "festa",
+      "sonho",
+      "nuvem",
+      "jogar",
+    ];
 
-  factory Word.fromSeed(int seed) {
-    return Word.fromString(legalWords[seed % legalWords.length]);
+    return Word.fromString(
+      sample[Random().nextInt(sample.length)],
+    );
   }
 
   final List<Letter> _letters;
 
-  /// Loop over the Letters in this word
+  bool get isEmpty =>
+      _letters.every((l) => l.char.isEmpty);
+
   @override
   Iterator<Letter> get iterator => _letters.iterator;
 
-  @override
-  bool get isEmpty {
-    return every((letter) => letter.char.isEmpty);
-  }
-
-  @override
-  bool get isNotEmpty => !isEmpty;
-
   Letter operator [](int i) => _letters[i];
+
   void operator []=(int i, Letter value) {
-  _letters[i] = value;
-}
-
-  @override
-  String toString() {
-    return _letters.map((Letter c) => c.char).join().trim();
+    _letters[i] = value;
   }
 
-  // Used to play game in the CLI implementation
-  String toStringVerbose() {
-    return _letters.map((l) => '${l.char} - ${l.type.name}').join('\n');
-  }
-}
+  Word evaluate(Word target) {
+    final result = Word.fromString(toString());
 
-// Domain specific methods that contain word related logic.
-extension WordUtils on Word {
-  bool get isLegalGuess {
-    if (!allLegalGuesses.contains(toString())) {
-      return false;
-    }
-
-    return true;
-  }
-
-  /// Compares two [Word] objects and returns a new [Word] that
-  /// has the same letters as the [this], but each [Letter]
-  /// has new a [HitType] of either [HitType.hit],
-  /// [HitType.partial], or [HitType.miss].
-  Word evaluateGuess(Word other) {
-    assert(isLegalGuess);
-
-    // Find exact hits. Mark them as hits, and mark letters in the hidden word
-    // as removed.
-    for (var i = 0; i < length; i++) {
-      if (other[i].char == this[i].char) {
-        this[i] = (char: this[i].char, type: HitType.hit);
-        other[i] = (char: other[i].char, type: HitType.removed);
+    for (int i = 0; i < 5; i++) {
+      if (this[i].char == target[i].char) {
+        result[i] =
+            (char: this[i].char, type: HitType.hit);
       }
     }
 
-    // Find the partial matches
-    // The outer loop is through the hidden word
-    for (var i = 0; i < other.length; i++) {
-      // If a letter in the hidden word is already marked as "removed",
-      // then it's already an exact match, so skip it
-      Letter targetLetter = other[i];
-      if (targetLetter.type != HitType.none) continue;
+    for (int i = 0; i < 5; i++) {
+      if (result[i].type == HitType.hit) continue;
 
-      // loop through the guessed word onces for each letter in the hidden word
-      for (var j = 0; j < length; j++) {
-        Letter guessedLetter = this[j];
-        // skip letters that have already been marked as exact matches
-        if (guessedLetter.type != HitType.none) continue;
-        // If this letter, which must not be in the same position, is the same,
-        // it's a partial match
-        if (guessedLetter.char == targetLetter.char) {
-          this[j] = (char: guessedLetter.char, type: HitType.partial);
-          other[i] = (char: targetLetter.char, type: HitType.removed);
-          break;
+      bool found = false;
+
+      for (int j = 0; j < 5; j++) {
+        if (this[i].char == target[j].char &&
+            result[j].type != HitType.hit) {
+          found = true;
         }
       }
+
+      result[i] = (
+        char: this[i].char,
+        type: found ? HitType.partial : HitType.miss
+      );
     }
 
-    // Mark remaining letters in guessed word as misses
-    for (var i = 0; i < length; i++) {
-      if (this[i].type == HitType.none) {
-        this[i] = (char: this[i].char, type: HitType.miss);
-      }
-    }
-
-    return this;
+    return result;
   }
+
+  @override
+  String toString() =>
+      _letters.map((e) => e.char).join();
 }
 
-class GamePage extends StatelessWidget {
+class GamePage extends StatefulWidget {
   const GamePage({super.key});
 
   @override
+  State<GamePage> createState() => _GamePageState();
+}
+
+class _GamePageState extends State<GamePage> {
+  final Game game = Game();
+  String currentInput = "";
+
+  void addLetter(String l) {
+    if (currentInput.length < 5) {
+      setState(() => currentInput += l);
+    }
+  }
+
+  void removeLetter() {
+    if (currentInput.isNotEmpty) {
+      setState(() {
+        currentInput =
+            currentInput.substring(0, currentInput.length - 1);
+      });
+    }
+  }
+
+  void submit() {
+    if (currentInput.length != 5) return;
+
+    setState(() {
+      game.guess(currentInput);
+      currentInput = "";
+    });
+  }
+
+  Color getColor(HitType t) {
+    switch (t) {
+      case HitType.hit:
+        return Colors.green;
+      case HitType.partial:
+        return Colors.orange;
+      case HitType.miss:
+        return Colors.grey.shade400;
+      default:
+        return Colors.white;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(8.0),
-      child: Column(
-        children: [
-          const SizedBox(height: 40),
+    final guesses = game.guesses;
 
-          const Text(
-            'Birdle',
-            style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+    return Column(
+      children: [
+        const SizedBox(height: 20),
+
+        const Text(
+          "TERMO",
+          style: TextStyle(
+            fontSize: 28,
+            fontWeight: FontWeight.bold,
+            color: Colors.black,
           ),
+        ),
 
-          const SizedBox(height: 8),
+        IconButton(
+          icon: const Icon(Icons.refresh),
+          onPressed: () {
+            setState(() {
+              game.resetGame();
+              currentInput = "";
+            });
+          },
+        ),
 
-          // 🔽 GRID CENTRALIZADA
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(5, (row) {
-                return Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(5, (col) {
-                    return Container(
-                      margin: const EdgeInsets.all(4),
-                      width: 60,
-                      height: 60,
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Colors.grey.shade400),
+        Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(5, (row) {
+              final isActive = row == game.activeIndex;
+              final word = guesses[row];
+
+              return Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(5, (col) {
+                  String char = "";
+                  HitType type = HitType.none;
+
+                  if (!word.isEmpty) {
+                    char = word[col].char;
+                    type = word[col].type;
+                  } else if (isActive &&
+                      col < currentInput.length) {
+                    char = currentInput[col];
+                  }
+
+                  return AnimatedContainer(
+                    duration:
+                        const Duration(milliseconds: 250),
+                    margin: const EdgeInsets.all(4),
+                    width: 60,
+                    height: 60,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: getColor(type),
+                      border: Border.all(
+                          color: Colors.black12),
+                    ),
+                    child: Text(
+                      char.toUpperCase(),
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
                       ),
-                    );
-                  }),
-                );
-              }),
-            ),
+                    ),
+                  );
+                }),
+              );
+            }),
           ),
+        ),
 
-          const SizedBox(height: 20),
+        Keyboard(
+          onKey: addLetter,
+          onDelete: removeLetter,
+          onEnter: submit,
+        ),
 
-          // 🔽 INPUT
-          GuessInput(
-            onSubmitGuess: (guess) {
-              print(guess);
-            },
-          ),
-
-          const SizedBox(height: 20),
-        ],
-      ),
+        const SizedBox(height: 10),
+      ],
     );
   }
 }
 
-class GuessInput extends StatelessWidget {
-  GuessInput({super.key, required this.onSubmitGuess});
+class Keyboard extends StatelessWidget {
+  const Keyboard({
+    super.key,
+    required this.onKey,
+    required this.onDelete,
+    required this.onEnter,
+  });
 
-  final void Function(String) onSubmitGuess;
+  final Function(String) onKey;
+  final VoidCallback onDelete;
+  final VoidCallback onEnter;
 
-  final TextEditingController _textEditingController = TextEditingController();
-  final FocusNode _focusNode = FocusNode();
+  Widget buildKey(String l) => Padding(
+        padding: const EdgeInsets.all(3),
+        child: ElevatedButton(
+          onPressed: () => onKey(l),
+          child: Text(l),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          maxWidth: 320, // 👈 limita mas não quebra
+    const r1 = "QWERTYUIOP";
+    const r2 = "ASDFGHJKL";
+    const r3 = "ZXCVBNM";
+
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: r1.split('').map(buildKey).toList(),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: r2.split('').map(buildKey).toList(),
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Expanded(
-              child: TextField(
-                controller: _textEditingController,
-                focusNode: _focusNode,
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
-                  hintText: 'Digite uma palavra',
-                  isDense: true,
-                ),
-              ),
+            ElevatedButton(
+              onPressed: onEnter,
+              child: const Text("ENTER"),
             ),
-            const SizedBox(width: 8),
-            IconButton(
-              icon: const Icon(Icons.arrow_circle_up),
-              onPressed: () {
-                onSubmitGuess(_textEditingController.text.trim());
-                _textEditingController.clear();
-                _focusNode.requestFocus();
-              },
+            ...r3.split('').map(buildKey),
+            ElevatedButton(
+              onPressed: onDelete,
+              child: const Text("⌫"),
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 }
