@@ -1,3 +1,5 @@
 # trabalho_flutter
 
-A new Flutter project.
+duplas:
+Joao Trivilin
+Juliano Rucks
