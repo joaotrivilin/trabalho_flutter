@@ -1,5 +1,6 @@
 import 'dart:collection';
 import 'dart:math';
+import 'package:flutter/material.dart'; 
 
 const List<String> allLegalGuesses = [...legalWords, ...legalGuesses];
 const defaultNumGuesses = 5;
@@ -144,7 +145,9 @@ class Word with IterableMixin<Letter> {
   bool get isNotEmpty => !isEmpty;
 
   Letter operator [](int i) => _letters[i];
-  operator []=(int i, Letter value) => _letters[i] = value;
+  void operator []=(int i, Letter value) {
+  _letters[i] = value;
+}
 
   @override
   String toString() {
@@ -214,5 +217,41 @@ extension WordUtils on Word {
     }
 
     return this;
+  }
+}
+
+class GamePage extends StatelessWidget {
+  const GamePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(8.0),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Text(
+            'Birdle',
+            style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 20),
+          ...List.generate(5, (row) {
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(5, (col) {
+                return Container(
+                  margin: const EdgeInsets.all(4),
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Colors.grey.shade400),
+                  ),
+                );
+              }),
+            );
+          }),
+        ],
+      ),
+    );
   }
 }
