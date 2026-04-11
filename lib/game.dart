@@ -228,29 +228,94 @@ class GamePage extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.all(8.0),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          const SizedBox(height: 40),
+
           const Text(
             'Birdle',
             style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 20),
-          ...List.generate(5, (row) {
-            return Row(
+
+          const SizedBox(height: 8),
+
+          // 🔽 GRID CENTRALIZADA
+          Expanded(
+            child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(5, (col) {
-                return Container(
-                  margin: const EdgeInsets.all(4),
-                  width: 60,
-                  height: 60,
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey.shade400),
-                  ),
+              children: List.generate(5, (row) {
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(5, (col) {
+                    return Container(
+                      margin: const EdgeInsets.all(4),
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Colors.grey.shade400),
+                      ),
+                    );
+                  }),
                 );
               }),
-            );
-          }),
+            ),
+          ),
+
+          const SizedBox(height: 20),
+
+          // 🔽 INPUT
+          GuessInput(
+            onSubmitGuess: (guess) {
+              print(guess);
+            },
+          ),
+
+          const SizedBox(height: 20),
         ],
+      ),
+    );
+  }
+}
+
+class GuessInput extends StatelessWidget {
+  GuessInput({super.key, required this.onSubmitGuess});
+
+  final void Function(String) onSubmitGuess;
+
+  final TextEditingController _textEditingController = TextEditingController();
+  final FocusNode _focusNode = FocusNode();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          maxWidth: 320, // 👈 limita mas não quebra
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _textEditingController,
+                focusNode: _focusNode,
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                  hintText: 'Digite uma palavra',
+                  isDense: true,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton(
+              icon: const Icon(Icons.arrow_circle_up),
+              onPressed: () {
+                onSubmitGuess(_textEditingController.text.trim());
+                _textEditingController.clear();
+                _focusNode.requestFocus();
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
