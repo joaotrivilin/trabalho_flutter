@@ -62,7 +62,7 @@ class Word with IterableMixin<Letter> {
       );
 
   factory Word.random() {
-    const sample = [
+    const words = [
       "casa",
       "terra",
       "amigo",
@@ -75,9 +75,7 @@ class Word with IterableMixin<Letter> {
       "jogar",
     ];
 
-    return Word.fromString(
-      sample[Random().nextInt(sample.length)],
-    );
+    return Word.fromString(words[Random().nextInt(words.length)]);
   }
 
   final List<Letter> _letters;
@@ -110,8 +108,7 @@ class Word with IterableMixin<Letter> {
       bool found = false;
 
       for (int j = 0; j < 5; j++) {
-        if (this[i].char == target[j].char &&
-            result[j].type != HitType.hit) {
+        if (this[i].char == target[j].char) {
           found = true;
         }
       }
@@ -128,6 +125,47 @@ class Word with IterableMixin<Letter> {
   @override
   String toString() =>
       _letters.map((e) => e.char).join();
+}
+
+class Tile extends StatelessWidget {
+  const Tile({
+    super.key,
+    required this.letter,
+    required this.hitType,
+  });
+
+  final String letter;
+  final HitType hitType;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.easeInOut,
+      height: 60,
+      width: 60,
+      margin: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.grey.shade300),
+        color: switch (hitType) {
+          HitType.hit => Colors.green,
+          HitType.partial => Colors.orange,
+          HitType.miss => Colors.grey,
+          _ => Colors.white,
+        },
+      ),
+      child: Center(
+        child: Text(
+          letter.toUpperCase(),
+          style: const TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            color: Colors.black,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class GamePage extends StatefulWidget {
@@ -165,19 +203,6 @@ class _GamePageState extends State<GamePage> {
     });
   }
 
-  Color getColor(HitType t) {
-    switch (t) {
-      case HitType.hit:
-        return Colors.green;
-      case HitType.partial:
-        return Colors.orange;
-      case HitType.miss:
-        return Colors.grey.shade400;
-      default:
-        return Colors.white;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final guesses = game.guesses;
@@ -191,7 +216,6 @@ class _GamePageState extends State<GamePage> {
           style: TextStyle(
             fontSize: 28,
             fontWeight: FontWeight.bold,
-            color: Colors.black,
           ),
         ),
 
@@ -226,26 +250,9 @@ class _GamePageState extends State<GamePage> {
                     char = currentInput[col];
                   }
 
-                  return AnimatedContainer(
-                    duration:
-                        const Duration(milliseconds: 250),
-                    margin: const EdgeInsets.all(4),
-                    width: 60,
-                    height: 60,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: getColor(type),
-                      border: Border.all(
-                          color: Colors.black12),
-                    ),
-                    child: Text(
-                      char.toUpperCase(),
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black,
-                      ),
-                    ),
+                  return Tile(
+                    letter: char,
+                    hitType: type,
                   );
                 }),
               );
@@ -280,34 +287,28 @@ class Keyboard extends StatelessWidget {
   Widget buildKey(String l) => Padding(
         padding: const EdgeInsets.all(3),
         child: ElevatedButton(
-  style: ElevatedButton.styleFrom(
-    backgroundColor: Colors.grey.shade200,
-    foregroundColor: Colors.black,
-    padding: const EdgeInsets.all(14),
-  ),
-  onPressed: () => onKey(l),
-  child: Text(l),
-),
-        );
-      
+          onPressed: () => onKey(l),
+          child: Text(l),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
-    const List<String> keyboardRows = [
-  "QWERTYUIOP",
-  "ASDFGHJKL",
-  "ZXCVBNM"
-];
+    const rows = [
+      "QWERTYUIOP",
+      "ASDFGHJKL",
+      "ZXCVBNM"
+    ];
 
     return Column(
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: keyboardRows[0].split('').map(buildKey).toList(),
+          children: rows[0].split('').map(buildKey).toList(),
         ),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: keyboardRows[1].split('').map(buildKey).toList(),
+          children: rows[1].split('').map(buildKey).toList(),
         ),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -316,7 +317,7 @@ class Keyboard extends StatelessWidget {
               onPressed: onEnter,
               child: const Text("ENTER"),
             ),
-            ...keyboardRows[2].split('').map(buildKey),
+            ...rows[2].split('').map(buildKey),
             ElevatedButton(
               onPressed: onDelete,
               child: const Text("⌫"),

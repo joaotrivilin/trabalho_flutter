@@ -1,5 +1,6 @@
 # trabalho_flutter
 
 duplas:
-Joao Trivilin
-Juliano Rucks
+Joao Trivilin e Juliano Rucks
+
+
