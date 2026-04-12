@@ -280,10 +280,16 @@ class Keyboard extends StatelessWidget {
   Widget buildKey(String l) => Padding(
         padding: const EdgeInsets.all(3),
         child: ElevatedButton(
-          onPressed: () => onKey(l),
-          child: Text(l),
-        ),
-      );
+  style: ElevatedButton.styleFrom(
+    backgroundColor: Colors.grey.shade200,
+    foregroundColor: Colors.black,
+    padding: const EdgeInsets.all(14),
+  ),
+  onPressed: () => onKey(l),
+  child: Text(l),
+),
+        );
+      
 
   @override
   Widget build(BuildContext context) {
